@@ -1,47 +1,24 @@
 import './style.css';
+import { initM4Scene } from './scene/m4Scene.js';
 
-const sections = [...document.querySelectorAll('.chapter')];
-const links = [...document.querySelectorAll('.side-nav a')];
-const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-let active = null;
-
-sections.forEach((section, index) => {
-  const video = section.querySelector('video');
-  video.src = `${import.meta.env.BASE_URL}m4-film.mp4`;
-  video.addEventListener('loadedmetadata', () => {
-    const length = video.duration / sections.length;
-    video.dataset.start = String(length * index);
-    video.dataset.end = String(length * (index + 1));
-    video.currentTime = length * index;
-    if (section === active && !reduced.matches) video.play().catch(() => {});
-  });
-  video.addEventListener('timeupdate', () => {
-    if (video.currentTime >= Number(video.dataset.end)) video.currentTime = Number(video.dataset.start);
-  });
-});
-const observer = new IntersectionObserver(entries => {
-  entries.forEach(entry => {
-    const video = entry.target.querySelector('video');
-    if (entry.isIntersecting) {
-      active = entry.target;
-      links.forEach((link, index) => link.classList.toggle('active', sections[index] === active));
-      if (!reduced.matches && video.readyState >= 1) video.play().catch(() => {});
-    }
-  });
-}, { threshold: .5 });
-sections.forEach(section => observer.observe(section));
-addEventListener('scroll', () => {
-  const range = document.documentElement.scrollHeight - innerHeight;
-  document.querySelector('.progress i').style.transform = `scaleX(${range ? scrollY / range : 0})`;
-}, { passive: true });
-
-// Start each film before it reaches the viewport so the dissolve is already moving.
-const playbackObserver = new IntersectionObserver(entries => {
-  entries.forEach(({ target, isIntersecting }) => {
-    const video = target.querySelector('video');
-    if (isIntersecting && !reduced.matches && video.readyState >= 1) video.play().catch(() => {});
-    else if (!isIntersecting) video.pause();
-  });
-}, { rootMargin: '20% 0px', threshold: 0 });
-sections.forEach(section => playbackObserver.observe(section));
+const callouts=[...document.querySelectorAll('.callout')].map(element=>({element,start:Number(element.dataset.start),end:Number(element.dataset.end)}));
+const progress=document.querySelector('#progress');
+const line=document.querySelector('.rail-line i');
+const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
+const ramp=t=>{const x=clamp(t,0,1);return x*x*(3-2*x);};
+const scene=initM4Scene(document.querySelector('#scene'),{modelUrl:`${import.meta.env.BASE_URL}models/bmw-m4.glb`,onProgress(value){
+  progress.textContent=`${(value*100).toFixed(1).padStart(4,'0')}%`;
+  line.style.transform=`scaleY(${value})`;
+  for(const item of callouts){
+    const fadeIn=item.start===0?1:ramp((value-item.start)/.055);
+    const fadeOut=item.end===1?1:ramp((item.end-value)/.055);
+    const opacity=Math.min(fadeIn,fadeOut);
+    item.element.style.opacity=opacity;
+    item.element.style.transform=`translate3d(0, ${(1-fadeIn)*24-(1-fadeOut)*16}px, 0)`;
+  }
+}});
+function scroll(){const maxScroll=document.documentElement.scrollHeight-window.innerHeight;scene.setScrollProgress(clamp(maxScroll>0?window.scrollY/maxScroll:0,0,1));}
+window.addEventListener('scroll',scroll,{passive:true});
+window.addEventListener('resize',()=>{scene.setViewport(innerWidth,innerHeight);scroll();});
+scroll();
 
