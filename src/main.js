@@ -26,7 +26,7 @@ const observer = new IntersectionObserver(entries => {
       active = entry.target;
       links.forEach((link, index) => link.classList.toggle('active', sections[index] === active));
       if (!reduced.matches && video.readyState >= 1) video.play().catch(() => {});
-    } else video.pause();
+    }
   });
 }, { threshold: .5 });
 sections.forEach(section => observer.observe(section));
@@ -34,3 +34,14 @@ addEventListener('scroll', () => {
   const range = document.documentElement.scrollHeight - innerHeight;
   document.querySelector('.progress i').style.transform = `scaleX(${range ? scrollY / range : 0})`;
 }, { passive: true });
+
+// Start each film before it reaches the viewport so the dissolve is already moving.
+const playbackObserver = new IntersectionObserver(entries => {
+  entries.forEach(({ target, isIntersecting }) => {
+    const video = target.querySelector('video');
+    if (isIntersecting && !reduced.matches && video.readyState >= 1) video.play().catch(() => {});
+    else if (!isIntersecting) video.pause();
+  });
+}, { rootMargin: '20% 0px', threshold: 0 });
+sections.forEach(section => playbackObserver.observe(section));
+
