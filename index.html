@@ -69,6 +69,9 @@
     <div class="editorial-scrim" aria-hidden="true"></div>
     <div class="film-grain" aria-hidden="true"></div>
 
+    <!-- Full-width hairline scroll completion bar pinned to the top viewport edge -->
+    <div class="scroll-progress" aria-hidden="true"><i></i></div>
+
     <!-- Quiet asymmetric header: brand top-left, chapter index top-right -->
     <header class="masthead">
       <a
@@ -183,7 +186,7 @@
       </article>
     </main>
 
-    <!-- Bottom-left utility cluster: compact rectangular DRL/paint dock + single progress meter -->
+    <!-- Bottom-left utility cluster: compact rectangular DRL/paint dock + numeric scroll readout -->
     <div class="hud-corner" aria-label="Studio controls and progress">
       <div class="controls-dock" role="group" aria-label="Vehicle controls">
         <button
@@ -205,10 +208,7 @@
         <span class="finish-readout" aria-live="polite"></span>
       </div>
 
-      <div class="scroll-meter" aria-label="Scroll progress">
-        <output id="progress" for="top">00.0%</output>
-        <div class="scroll-track" aria-hidden="true"><i></i></div>
-      </div>
+      <output id="progress" class="scroll-readout" for="top" aria-label="Scroll progress">00.0%</output>
     </div>
 
     <!-- Damped dual-layer pointer reticle (fine-pointer devices only) -->

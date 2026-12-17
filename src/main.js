@@ -19,7 +19,7 @@ const callouts = CHAPTERS.map((chapter) => ({
 
 const anchors = [...document.querySelectorAll('.chapter-anchor')];
 const progressOutput = document.querySelector('#progress');
-const progressFill = document.querySelector('.scroll-track i');
+const progressFill = document.querySelector('.scroll-progress i');
 const chapterButtons = [...document.querySelectorAll('.chapter-btn')];
 const brandLink = document.querySelector('.brand');
 const drlToggle = document.querySelector('#toggle-drl');
@@ -161,7 +161,7 @@ function handleSceneProgress(value) {
     const opacity = Math.min(fadeIn, fadeOut);
     const isVisible = opacity >= 0.45;
     item.element.style.opacity = opacity.toFixed(4);
-    const translateY = (1 - fadeIn) * 18 - (1 - fadeOut) * 12;
+    const translateY = (1 - fadeIn) * 10 - (1 - fadeOut) * 10;
     item.element.style.transform = `translate3d(0, ${translateY.toFixed(2)}px, 0)`;
     item.element.classList.toggle('is-active', isVisible);
     item.element.setAttribute('aria-hidden', opacity < 0.05 ? 'true' : 'false');

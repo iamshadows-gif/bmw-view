@@ -587,15 +587,38 @@ h2 em {
   color: #ffffff;
 }
 
-/* Bottom-Left Utility Cluster: Compact Rectangular Dock + Single Progress Meter */
+/* Top-Edge Scroll Completion Bar (never overlaps HUD, story, or centered car) */
+.scroll-progress {
+  position: fixed;
+  z-index: 20;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.09);
+  pointer-events: none;
+}
+
+.scroll-progress i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent-soft);
+  transform: scaleX(0);
+  transform-origin: left center;
+  will-change: transform;
+}
+
+/* Bottom-Left Utility Cluster: Compact Rectangular Dock + Scroll Readout */
 .hud-corner {
   position: fixed;
   z-index: 8;
   left: 4%;
-  bottom: 28px;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
+  bottom: 26px;
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
   gap: 10px;
   pointer-events: none;
 }
@@ -734,37 +757,14 @@ html.has-custom-cursor .finish-readout.is-visible {
   opacity: 0;
 }
 
-/* Single Clean Scroll Progress Indicator (aligned flush to rectangular dock width) */
-.scroll-meter {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  min-width: 112px;
-}
-
-.scroll-meter output {
-  font: 400 10px var(--font-mono);
+/* Compact Numeric Scroll Readout beside the rectangular dock */
+.scroll-readout {
+  flex-shrink: 0;
+  min-width: 38px;
+  font: 400 10px / 1 var(--font-mono);
   font-variant-numeric: tabular-nums;
   color: var(--muted);
-  min-width: 34px;
-}
-
-.scroll-track {
-  flex: 1;
-  height: 1px;
-  background: var(--hairline);
-  overflow: hidden;
-}
-
-.scroll-track i {
-  display: block;
-  width: 100%;
-  height: 100%;
-  background: var(--accent);
-  transform: scaleX(0);
-  transform-origin: left center;
-  will-change: transform;
+  white-space: nowrap;
 }
 
 /* Physics-Damped Dual-Layer Custom Cursor (fine pointer only) */
@@ -973,7 +973,7 @@ html.has-custom-cursor .finish-readout.is-visible {
   .callout {
     right: 5%;
     left: auto;
-    bottom: 64px;
+    bottom: 68px;
     width: min(360px, 90vw);
   }
 
@@ -999,20 +999,13 @@ html.has-custom-cursor .finish-readout.is-visible {
 
   .hud-corner {
     left: 5%;
-    right: 5%;
-    bottom: 20px;
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
+    right: auto;
+    bottom: 18px;
+    gap: 9px;
   }
 
   .swatch::before {
     inset: -7px;
-  }
-
-  .scroll-meter {
-    width: 96px;
-    min-width: 0;
   }
 }
 
@@ -1023,7 +1016,7 @@ html.has-custom-cursor .finish-readout.is-visible {
   }
 
   .callout {
-    bottom: 52px;
+    bottom: 56px;
   }
 
   h1,
