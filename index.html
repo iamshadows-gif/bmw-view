@@ -1,14 +1,224 @@
 <!doctype html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#0B0C0E"><meta name="description" content="An editorial tribute to the BMW M4 G82."><title>BMW M4 G82 — An exercise in intent</title></head><body>
-<canvas id="scene" aria-label="A three-dimensional BMW M4 in a dark studio"></canvas>
-<header class="masthead"><a href="#top" class="brand"><span class="brand-mark">M</span><span>BMW M4 <small> / G82</small></span></a><span class="edition">AN EXERCISE IN INTENT <span>© 2025</span></span></header>
-<main id="top" aria-label="BMW M4 tribute">
-  <div class="chapter-label"><span class="accent-line"></span><span>THE M4 EXPERIENCE</span></div>
-  <article class="callout intro" data-start="0" data-end="0.21"><span class="index">01 / THE ARRIVAL</span><h1>THE LANE <br>IS YOURS.</h1><p>Some cars ask for permission. The BMW M4 just clears the lane.</p></article>
-  <article class="callout origin" data-start="0.16" data-end="0.41"><span class="index">02 / THE ORIGIN</span><h2>BUILT TO <br>PROVOKE.</h2><p>Born in 2014 to carry the two-door M3 torch, it never tried to be polite.</p><p>Straight-six fury up front. Rear-biased balance underneath. Every corner treated like a dare.</p></article>
-  <article class="callout power" data-start="0.36" data-end="0.62"><span class="index">03 / THE ENGINE</span><h2>POWER <br>WITH PURPOSE.</h2><p>Three litres. Twin turbos. Six hundred fifty Newton-metres waiting at the tap of your right foot.</p><dl><div><dt>ENGINE</dt><dd>S58 3.0L I6</dd></div><div><dt>POWER</dt><dd>503 HP</dd></div><div><dt>TORQUE</dt><dd>650 Nm</dd></div><div><dt>0–100 KM/H</dt><dd>3.5 s</dd></div></dl></article>
-  <article class="callout presence" data-start="0.57" data-end="0.82"><span class="index">04 / THE PRESENCE</span><h2>THOSE EYES <br>NEVER LIED.</h2><p>Unmistakable from every angle. Designed to leave an impression long after it disappears.</p></article>
-  <article class="callout legacy" data-start="0.77" data-end="1"><span class="index">05 / THE LEGACY</span><h2>THE ULTIMATE <br>DRIVING <br>MACHINE.</h2><p>Every corner is an invitation. Every drive, a story.</p></article>
-</main>
-<aside class="rail" aria-label="Story progress"><span>SCROLL TO EXPLORE</span><div class="rail-line"><i></i></div><output id="progress">00.0%</output></aside><footer><span>BMW M4 COMPETITION</span><span>INDEPENDENT FAN TRIBUTE</span><span>01 — 05</span></footer>
-<script type="module" src="/src/main.js"></script></body></html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0B0C0E" />
+    <meta name="description" content="BMW M4 G82 — interactive 3D studio study." />
+    <title>BMW M4 G82</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Schibsted+Grotesk:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="is-loading" data-cursor="orbit" data-cursor-label="drag">
+    <!-- Minimalist RPM / tachometer sweep preloader -->
+    <div id="preloader" class="preloader" role="status" aria-live="polite" aria-label="Loading BMW M4 G82 studio">
+      <div class="preloader-inner">
+        <div class="preloader-brand">
+          <span class="brand-mark">M</span>
+          <span>BMW M4 <small>/ G82</small></span>
+        </div>
+        <div class="tach" aria-hidden="true">
+          <div class="tach-ticks">
+            <span class="tach-tick is-major"></span>
+            <span class="tach-tick"></span>
+            <span class="tach-tick"></span>
+            <span class="tach-tick"></span>
+            <span class="tach-tick is-major"></span>
+            <span class="tach-tick"></span>
+            <span class="tach-tick"></span>
+            <span class="tach-tick"></span>
+            <span class="tach-tick is-major"></span>
+            <span class="tach-tick"></span>
+            <span class="tach-tick"></span>
+            <span class="tach-tick"></span>
+            <span class="tach-tick is-major"></span>
+            <span class="tach-tick"></span>
+            <span class="tach-tick"></span>
+            <span class="tach-tick"></span>
+            <span class="tach-tick is-major"></span>
+            <span class="tach-tick"></span>
+            <span class="tach-tick"></span>
+            <span class="tach-tick is-red"></span>
+            <span class="tach-tick is-major is-red"></span>
+            <span class="tach-tick is-red"></span>
+            <span class="tach-tick is-red"></span>
+            <span class="tach-tick is-red"></span>
+            <span class="tach-tick is-major is-red"></span>
+          </div>
+          <div class="preloader-track">
+            <div class="preloader-fill"></div>
+            <div class="preloader-needle"></div>
+          </div>
+          <div class="tach-scale">
+            <span>0</span><span>2</span><span>4</span><span>6</span><span class="is-red">8</span>
+          </div>
+        </div>
+        <div class="preloader-meta">
+          <span class="preloader-status">Calibrating studio</span>
+          <span class="preloader-value">00%</span>
+        </div>
+      </div>
+    </div>
+
+    <canvas id="scene" aria-label="A three-dimensional BMW M4 G82 centered in a dark studio"></canvas>
+    <div class="ambient-sheen" aria-hidden="true"></div>
+    <div class="editorial-scrim" aria-hidden="true"></div>
+    <div class="film-grain" aria-hidden="true"></div>
+
+    <!-- Quiet asymmetric header: brand top-left, chapter index top-right -->
+    <header class="masthead">
+      <a
+        href="#chapter-01"
+        class="brand"
+        data-cursor="link"
+        data-magnetic="6"
+        aria-label="BMW M4 G82 — return to chapter 01"
+      >
+        <span class="brand-mark">M</span>
+        <span class="brand-text">BMW M4 <small>/ G82</small></span>
+      </a>
+
+      <nav class="chapter-nav" aria-label="Chapters">
+        <button
+          type="button"
+          class="chapter-btn is-active"
+          data-chapter="0"
+          data-title="The arrival"
+          data-cursor="chapter"
+          data-cursor-label="01"
+          data-magnetic="6"
+          aria-label="Chapter 01: The arrival"
+          aria-current="step"
+        >01</button>
+        <button
+          type="button"
+          class="chapter-btn"
+          data-chapter="1"
+          data-title="The origin"
+          data-cursor="chapter"
+          data-cursor-label="02"
+          data-magnetic="6"
+          aria-label="Chapter 02: The origin"
+        >02</button>
+        <button
+          type="button"
+          class="chapter-btn"
+          data-chapter="2"
+          data-title="The engine"
+          data-cursor="chapter"
+          data-cursor-label="03"
+          data-magnetic="6"
+          aria-label="Chapter 03: The engine"
+        >03</button>
+        <button
+          type="button"
+          class="chapter-btn"
+          data-chapter="3"
+          data-title="The presence"
+          data-cursor="chapter"
+          data-cursor-label="04"
+          data-magnetic="6"
+          aria-label="Chapter 04: The presence"
+        >04</button>
+        <button
+          type="button"
+          class="chapter-btn"
+          data-chapter="4"
+          data-title="The legacy"
+          data-cursor="chapter"
+          data-cursor-label="05"
+          data-magnetic="6"
+          aria-label="Chapter 05: The legacy"
+        >05</button>
+      </nav>
+    </header>
+
+    <main id="top" aria-label="BMW M4 G82 story">
+      <!-- Semantic scroll anchor targets -->
+      <span id="chapter-01" class="chapter-anchor" data-chapter="0" aria-hidden="true"></span>
+      <span id="chapter-02" class="chapter-anchor" data-chapter="1" aria-hidden="true"></span>
+      <span id="chapter-03" class="chapter-anchor" data-chapter="2" aria-hidden="true"></span>
+      <span id="chapter-04" class="chapter-anchor" data-chapter="3" aria-hidden="true"></span>
+      <span id="chapter-05" class="chapter-anchor" data-chapter="4" aria-hidden="true"></span>
+
+      <!-- Editorial chapter stories anchored in the bottom-right corner -->
+      <article class="callout intro is-active" data-start="0" data-end="0.21" data-cursor="default">
+        <span class="eyebrow"><span class="eyebrow-num">01</span><span class="eyebrow-sep" aria-hidden="true"></span>The arrival</span>
+        <h1>Low roof, <em>wide track.</em></h1>
+        <p>Flared rear arches and a long hood give the G82 a planted stance before the starter button is pressed. Every crease reads clearly in low light, right down to the forged wheels.</p>
+      </article>
+
+      <article class="callout origin" data-start="0.16" data-end="0.41" data-cursor="default" aria-hidden="true">
+        <span class="eyebrow"><span class="eyebrow-num">02</span><span class="eyebrow-sep" aria-hidden="true"></span>The origin</span>
+        <h2>Two doors, <em>rear balance.</em></h2>
+        <p>When the coupe split from the sedan in 2014, the brief stayed direct: keep the wheelbase tight, set the mass behind the front axle, and let the rear tires communicate when a fast bend loads up.</p>
+      </article>
+
+      <article class="callout power" data-start="0.36" data-end="0.62" data-cursor="default" aria-hidden="true">
+        <span class="eyebrow"><span class="eyebrow-num">03</span><span class="eyebrow-sep" aria-hidden="true"></span>The engine</span>
+        <h2>Straight-six, <em>without lag.</em></h2>
+        <p>A forged crankshaft, twin mono-scroll turbos, and a closed-deck block let the S58 pull cleanly from low revs and keep building right to its 7,200 rpm cutout.</p>
+        <dl class="specs">
+          <div class="spec-row" data-cursor="spec"><dt>Engine</dt><dd>S58 3.0L I6</dd></div>
+          <div class="spec-row" data-cursor="spec"><dt>Power</dt><dd data-count-to="503" data-decimals="0" data-suffix=" HP">503 HP</dd></div>
+          <div class="spec-row" data-cursor="spec"><dt>Torque</dt><dd data-count-to="650" data-decimals="0" data-suffix=" Nm">650 Nm</dd></div>
+          <div class="spec-row" data-cursor="spec"><dt>0–100 km/h</dt><dd data-count-to="3.5" data-decimals="1" data-suffix=" s">3.5 s</dd></div>
+        </dl>
+      </article>
+
+      <article class="callout presence" data-start="0.57" data-end="0.82" data-cursor="default" aria-hidden="true">
+        <span class="eyebrow"><span class="eyebrow-num">04</span><span class="eyebrow-sep" aria-hidden="true"></span>The presence</span>
+        <h2>Sharp light, <em>short overhangs.</em></h2>
+        <p>Twin hexagonal daytime lamps sit recessed under angled lenses, anchoring a nose built around cooling first. Out back, sculpted L-shaped ribbons trace the full width of the fenders.</p>
+      </article>
+
+      <article class="callout legacy" data-start="0.77" data-end="1" data-cursor="default" aria-hidden="true">
+        <span class="eyebrow"><span class="eyebrow-num">05</span><span class="eyebrow-sep" aria-hidden="true"></span>The legacy</span>
+        <h2>Made to be <em>driven hard.</em></h2>
+        <p>Strip away the lap-time talk and what lingers is simple: accurate front-end bite, linear throttle response on exit, and a chassis that rewards steady hands mile after mile.</p>
+      </article>
+    </main>
+
+    <!-- Bottom-left utility cluster: compact rectangular DRL/paint dock + single progress meter -->
+    <div class="hud-corner" aria-label="Studio controls and progress">
+      <div class="controls-dock" role="group" aria-label="Vehicle controls">
+        <button
+          type="button"
+          id="toggle-drl"
+          class="ctrl-drl"
+          data-cursor="link"
+          data-cursor-label="toggle"
+          data-magnetic="4"
+          aria-pressed="true"
+          title="Toggle headlights and DRL"
+        >
+          <span class="drl-pip" aria-hidden="true"></span>
+          <span class="drl-label">DRL</span>
+          <span class="drl-state">on</span>
+        </button>
+        <span class="ctrl-divider" aria-hidden="true"></span>
+        <div class="finish-swatches" role="group" aria-label="Paint finish"></div>
+        <span class="finish-readout" aria-live="polite"></span>
+      </div>
+
+      <div class="scroll-meter" aria-label="Scroll progress">
+        <output id="progress" for="top">00.0%</output>
+        <div class="scroll-track" aria-hidden="true"><i></i></div>
+      </div>
+    </div>
+
+    <!-- Damped dual-layer pointer reticle (fine-pointer devices only) -->
+    <div id="cursor" class="cursor" data-mode="default" aria-hidden="true">
+      <div class="cursor-ring">
+        <span class="cursor-label"></span>
+      </div>
+      <div class="cursor-dot"></div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
