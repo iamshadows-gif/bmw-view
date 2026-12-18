@@ -253,10 +253,10 @@ export function initM4Scene(canvas, options = {}) {
   let hidden = document.hidden;
   let carRoot = null;
 
-  options.onLoadProgress?.(0.18, 'Loading chassis');
+  options.onLoadProgress?.(0.18, 'Starting engine');
   loadCarModel(options.modelUrl || '/models/bmw-m4.glb', (ratio) => {
     if (disposed) return;
-    options.onLoadProgress?.(0.18 + ratio * 0.72, 'Loading chassis');
+    options.onLoadProgress?.(0.18 + ratio * 0.72, 'Starting engine');
   })
     .then((model) => {
       if (disposed) {
