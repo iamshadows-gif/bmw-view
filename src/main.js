@@ -25,6 +25,7 @@ const chapterButtons = [...document.querySelectorAll('.chapter-btn')];
 const chapterNav = document.querySelector('.chapter-nav');
 const titleLockupLink = document.querySelector('.title-lockup__link');
 const studioDock = document.querySelector('#studio-dock');
+const studioPanels = [...document.querySelectorAll('.studio-dock__camera, .studio-dock__lighting, .studio-dock__actions')];
 const studioButtons = [...document.querySelectorAll('.studio-chip, .studio-action')];
 const cameraPresetButtons = [...document.querySelectorAll('[data-camera-preset]')];
 const lightingMoodButtons = [...document.querySelectorAll('[data-lighting-mood]')];
@@ -197,9 +198,15 @@ function setStudioInterface(mode, exiting = false) {
   document.documentElement.classList.toggle('is-studio', active);
 
   if (studioDock) {
-    studioDock.setAttribute('aria-hidden', String(!active));
-    studioDock.inert = !active;
+    // The utility strip remains available in film mode; only Studio panels are inert.
+    studioDock.removeAttribute('aria-hidden');
+    studioDock.inert = false;
     studioDock.classList.toggle('is-exiting', exiting);
+  }
+  for (const panel of studioPanels) {
+    const unavailable = !active || exiting;
+    panel.inert = unavailable;
+    panel.setAttribute('aria-hidden', String(unavailable));
   }
   for (const button of studioButtons) button.disabled = !active || exiting;
 
