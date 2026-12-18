@@ -5,6 +5,7 @@ import { initM4Scene } from './scene/m4Scene.js';
 import { createSpecCounters } from './ui/counters.js';
 import { createCursorController } from './ui/cursor.js';
 import { createPreloader } from './ui/preloader.js';
+import { createTitleLockup } from './ui/titleLockup.js';
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const smoothRamp = (t) => {
@@ -21,14 +22,37 @@ const anchors = [...document.querySelectorAll('.chapter-anchor')];
 const progressOutput = document.querySelector('#progress');
 const progressFill = document.querySelector('.scroll-progress i');
 const chapterButtons = [...document.querySelectorAll('.chapter-btn')];
-const brandLink = document.querySelector('.brand');
+const chapterNav = document.querySelector('.chapter-nav');
+const titleLockupLink = document.querySelector('.title-lockup__link');
+const studioDock = document.querySelector('#studio-dock');
+const studioButtons = [...document.querySelectorAll('.studio-chip, .studio-action')];
+const cameraPresetButtons = [...document.querySelectorAll('[data-camera-preset]')];
+const lightingMoodButtons = [...document.querySelectorAll('[data-lighting-mood]')];
+const revButton = document.querySelector('#rev-s58');
+const replayButton = document.querySelector('#replay-film');
 const drlToggle = document.querySelector('#toggle-drl');
 const drlStateLabel = drlToggle?.querySelector('.drl-state');
+const tailToggle = document.querySelector('#toggle-taillights');
+const tailStateLabel = tailToggle?.querySelector('.drl-state');
 const finishContainer = document.querySelector('.finish-swatches');
 const finishReadout = document.querySelector('.finish-readout');
 
 const specCounters = createSpecCounters(document.querySelectorAll('[data-count-to]'));
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+let studioMode = 'film';
+let studioExitPending = false;
+let restoreFilmFocusOnExit = false;
+let edgeWheelDistance = 0;
+let edgeWheelTimer = null;
+let bottomDwellTimer = null;
+let lastDownWheelAt = 0;
+let touchStartY = null;
+let touchStartedAtBottom = false;
+let touchBottomSince = null;
+const EDGE_WHEEL_THRESHOLD = 42;
+const EDGE_WHEEL_RESET_MS = 240;
+const BOTTOM_RELEASE_DWELL_MS = 720;
+const studioAbortController = new AbortController();
 
 // Build compact square paint finish chips
 let activeFinishId = DEFAULT_FINISH_ID;
@@ -105,6 +129,10 @@ function easeInOutQuart(t) {
 }
 
 function scrollToChapter(index) {
+  if (studioMode !== 'film') return;
+  clearEdgeWheel();
+  clearBottomDwell();
+  lastDownWheelAt = 0;
   const chapter = CHAPTERS[clamp(index, 0, CHAPTERS.length - 1)];
   if (!chapter) return;
   const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
@@ -149,7 +177,84 @@ function updateChapterNav(index) {
   }
 }
 
+function setPressedSelection(buttons, dataKey, value) {
+  for (const button of buttons) {
+    const selected = value !== null && button.dataset[dataKey] === value;
+    button.classList.toggle('is-active', selected);
+    button.setAttribute('aria-pressed', String(selected));
+  }
+}
+
+function setStudioInterface(mode, exiting = false) {
+  const activeElement = document.activeElement;
+  const chapterHadFocus = Boolean(chapterNav?.contains(activeElement));
+  const dockHadFocus = Boolean(studioDock?.contains(activeElement));
+  studioMode = mode;
+  studioExitPending = exiting;
+  const active = mode === 'studio';
+  if (active && exiting && dockHadFocus) restoreFilmFocusOnExit = true;
+  document.body.classList.toggle('is-studio', active);
+  document.documentElement.classList.toggle('is-studio', active);
+
+  if (studioDock) {
+    studioDock.setAttribute('aria-hidden', String(!active));
+    studioDock.inert = !active;
+    studioDock.classList.toggle('is-exiting', exiting);
+  }
+  for (const button of studioButtons) button.disabled = !active || exiting;
+
+  if (chapterNav) {
+    chapterNav.inert = active;
+    if (active) chapterNav.setAttribute('aria-hidden', 'true');
+    else chapterNav.removeAttribute('aria-hidden');
+  }
+
+  if (active) {
+    for (const item of callouts) {
+      item.element.classList.remove('is-active');
+      item.element.setAttribute('aria-hidden', 'true');
+    }
+    if (!exiting && chapterHadFocus) cameraPresetButtons[0]?.focus({ preventScroll: true });
+  } else if (dockHadFocus || restoreFilmFocusOnExit) {
+    restoreFilmFocusOnExit = false;
+    chapterButtons[0]?.focus({ preventScroll: true });
+  }
+}
+
+function enterStudioMode() {
+  if (studioMode !== 'film') return;
+  cancelScrollAnimation();
+  clearEdgeWheel();
+  clearBottomDwell();
+  lastDownWheelAt = 0;
+  touchStartY = null;
+  touchStartedAtBottom = false;
+  touchBottomSince = null;
+  setStudioInterface('studio');
+  setPressedSelection(lightingMoodButtons, 'lightingMood', 'midnight');
+  scene?.enterStudio();
+}
+
+function beginStudioExit() {
+  if (studioMode !== 'studio' || studioExitPending) return;
+  cancelScrollAnimation();
+  setStudioInterface('studio', true);
+  scene?.exitStudio();
+}
+
+function completeStudioExit() {
+  if (studioMode !== 'studio') return;
+  cancelScrollAnimation();
+  setStudioInterface('film');
+  setPressedSelection(cameraPresetButtons, 'cameraPreset', null);
+  setPressedSelection(lightingMoodButtons, 'lightingMood', 'midnight');
+  window.scrollTo(0, 0);
+  scene?.setScrollProgress(0, true);
+  handleSceneProgress(0);
+}
+
 function handleSceneProgress(value) {
+  if (studioMode === 'studio') return;
   const pct = (value * 100).toFixed(1).padStart(4, '0');
   if (progressOutput) progressOutput.textContent = `${pct}%`;
   if (progressFill) progressFill.style.transform = `scaleX(${value})`;
@@ -198,11 +303,25 @@ scene = initM4Scene(document.querySelector('#scene'), {
   onLoadProgress(ratio, label) {
     preloader.setProgress(ratio, label);
   },
+  onCameraPresetSelected(presetId) {
+    setPressedSelection(cameraPresetButtons, 'cameraPreset', presetId);
+  },
+  onCameraPresetCancelled() {
+    setPressedSelection(cameraPresetButtons, 'cameraPreset', null);
+  },
+  onStudioExitComplete() {
+    completeStudioExit();
+  },
   onReady() {
     preloader.complete('Ready');
   },
 });
 
+const titleLockup = createTitleLockup(titleLockupLink, {
+  onHoverChange(value) {
+    scene.setTitleHover(value);
+  },
+});
 const cursor = createCursorController();
 
 function getScrollProgress() {
@@ -211,23 +330,151 @@ function getScrollProgress() {
 }
 
 function syncScroll(immediate = false) {
+  if (studioMode !== 'film') return;
   scene.setScrollProgress(getScrollProgress(), immediate);
 }
 
 // Cancel programmatic chapter scroll immediately when user takes manual control
 const scrollKeys = new Set(['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Space', 'Home', 'End']);
-const onScroll = () => syncScroll(false);
+const onScroll = () => {
+  syncScroll(false);
+  if (studioMode === 'film' && touchStartY !== null) {
+    if (isAtScrollEnd()) touchBottomSince ??= performance.now();
+    else touchBottomSince = null;
+  }
+  if (studioMode !== 'film' || !isAtScrollEnd()) {
+    clearBottomDwell();
+    return;
+  }
+  if (lastDownWheelAt && performance.now() - lastDownWheelAt < 320) scheduleBottomDwell();
+};
 const onResize = () => {
   scene.setViewport(window.innerWidth, window.innerHeight);
   layoutAnchors();
   syncScroll(false);
 };
 const onKeyDown = (event) => {
+  if (bottomDwellTimer !== null) clearBottomDwell();
   if (scrollKeys.has(event.code)) cancelScrollAnimation();
 };
 
-window.addEventListener('wheel', cancelScrollAnimation, { passive: true });
-window.addEventListener('touchstart', cancelScrollAnimation, { passive: true });
+function isAtScrollEnd() {
+  const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+  return maxScroll <= 1 || (getScrollProgress() >= 0.998 && maxScroll - window.scrollY <= 6);
+}
+
+function clearEdgeWheel() {
+  edgeWheelDistance = 0;
+  if (edgeWheelTimer !== null) {
+    window.clearTimeout(edgeWheelTimer);
+    edgeWheelTimer = null;
+  }
+}
+
+function clearBottomDwell() {
+  if (bottomDwellTimer !== null) {
+    window.clearTimeout(bottomDwellTimer);
+    bottomDwellTimer = null;
+  }
+}
+
+// A quiet downward-wheel stream at the actual page edge is treated as released
+// after a short dwell; touch users get the same path on touchend below.
+function scheduleBottomDwell() {
+  clearBottomDwell();
+  if (studioMode !== 'film' || !isAtScrollEnd()) return;
+  bottomDwellTimer = window.setTimeout(() => {
+    bottomDwellTimer = null;
+    if (studioMode === 'film' && isAtScrollEnd()) enterStudioMode();
+  }, BOTTOM_RELEASE_DWELL_MS);
+}
+
+function isInteractiveTarget(target) {
+  return target instanceof Element && Boolean(target.closest('a, button, input, select, textarea, [role="button"], .callout, .controls-dock, .studio-dock'));
+}
+
+function onWheel(event) {
+  cancelScrollAnimation();
+  if (studioMode !== 'film') return;
+
+  const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? window.innerHeight : 1;
+  const delta = event.deltaY * unit;
+  if (delta <= 0) {
+    lastDownWheelAt = 0;
+    clearEdgeWheel();
+    clearBottomDwell();
+    return;
+  }
+
+  lastDownWheelAt = performance.now();
+  if (!isAtScrollEnd()) {
+    clearEdgeWheel();
+    clearBottomDwell();
+    return;
+  }
+
+  edgeWheelDistance += delta;
+  if (edgeWheelTimer !== null) window.clearTimeout(edgeWheelTimer);
+  edgeWheelTimer = window.setTimeout(clearEdgeWheel, EDGE_WHEEL_RESET_MS);
+  scheduleBottomDwell();
+
+  if (edgeWheelDistance >= EDGE_WHEEL_THRESHOLD) {
+    event.preventDefault();
+    clearEdgeWheel();
+    clearBottomDwell();
+    enterStudioMode();
+  }
+}
+
+function onTouchStart(event) {
+  cancelScrollAnimation();
+  clearEdgeWheel();
+  clearBottomDwell();
+  lastDownWheelAt = 0;
+  touchStartY = event.touches.length === 1 ? event.touches[0].clientY : null;
+  touchStartedAtBottom = touchStartY !== null && isAtScrollEnd();
+  touchBottomSince = touchStartedAtBottom ? performance.now() : null;
+}
+
+function onTouchMove(event) {
+  if (event.touches.length !== 1) {
+    resetTouchGesture();
+    return;
+  }
+  if (studioMode !== 'film' || touchStartY === null) return;
+
+  const atBottom = isAtScrollEnd();
+  if (atBottom && touchBottomSince === null) touchBottomSince = performance.now();
+  if (!atBottom) touchBottomSince = null;
+
+  const overscroll = touchStartY - event.touches[0].clientY;
+  if (touchStartedAtBottom && overscroll >= 28 && atBottom) {
+    event.preventDefault();
+    enterStudioMode();
+  }
+}
+
+function resetTouchGesture() {
+  touchStartY = null;
+  touchStartedAtBottom = false;
+  touchBottomSince = null;
+}
+
+function onTouchEnd(event) {
+  const heldAtBottom =
+    touchBottomSince !== null &&
+    performance.now() - touchBottomSince >= BOTTOM_RELEASE_DWELL_MS &&
+    isAtScrollEnd() &&
+    !isInteractiveTarget(event.target);
+  resetTouchGesture();
+  if (studioMode === 'film' && heldAtBottom) enterStudioMode();
+}
+
+window.addEventListener('wheel', onWheel, { passive: false, signal: studioAbortController.signal });
+window.addEventListener('touchstart', onTouchStart, { passive: true, signal: studioAbortController.signal });
+window.addEventListener('touchmove', onTouchMove, { passive: false, signal: studioAbortController.signal });
+window.addEventListener('touchend', onTouchEnd, { passive: true, signal: studioAbortController.signal });
+window.addEventListener('touchcancel', resetTouchGesture, { passive: true, signal: studioAbortController.signal });
 window.addEventListener('keydown', onKeyDown);
 window.addEventListener('scroll', onScroll, { passive: true });
 window.addEventListener('resize', onResize);
@@ -251,7 +498,9 @@ function onPointerMove(event) {
 }
 
 function onPointerDown(event) {
+  if (studioMode === 'film' && bottomDwellTimer !== null) clearBottomDwell();
   if (event.button !== 0 || event.pointerType === 'touch') return;
+  if (studioMode !== 'film') return;
   if (document.body.classList.contains('is-loading')) return;
   if (event.target instanceof Element && event.target.closest('a, button, .callout.is-active, .controls-dock, .chapter-nav, .preloader')) {
     return;
@@ -282,11 +531,15 @@ window.addEventListener('pointercancel', endOrbitDrag, { passive: true });
 document.addEventListener('pointerleave', resetPointer);
 window.addEventListener('blur', resetPointer);
 
-// Brand logo scrolls smoothly to Chapter 01
-brandLink?.addEventListener('click', (event) => {
+// The centered lockup returns to the film opening or exits studio mode.
+titleLockupLink?.addEventListener('click', (event) => {
   event.preventDefault();
+  if (studioMode === 'studio') {
+    beginStudioExit();
+    return;
+  }
   scrollToChapter(0);
-});
+}, { signal: studioAbortController.signal });
 
 // Top-right clickable chapter index (01–05)
 for (const btn of chapterButtons) {
@@ -295,14 +548,43 @@ for (const btn of chapterButtons) {
   });
 }
 
-// Compact rectangular DRL toggle
-let lightsOn = true;
+for (const btn of cameraPresetButtons) {
+  btn.addEventListener('click', () => {
+    if (studioMode !== 'studio' || studioExitPending) return;
+    scene.setCameraPreset(btn.dataset.cameraPreset);
+  }, { signal: studioAbortController.signal });
+}
+
+for (const btn of lightingMoodButtons) {
+  btn.addEventListener('click', () => {
+    if (studioMode !== 'studio' || studioExitPending) return;
+    if (scene.setLightingMood(btn.dataset.lightingMood)) {
+      setPressedSelection(lightingMoodButtons, 'lightingMood', btn.dataset.lightingMood);
+    }
+  }, { signal: studioAbortController.signal });
+}
+
+revButton?.addEventListener('click', () => {
+  if (studioMode === 'studio' && !studioExitPending) scene.triggerRev();
+}, { signal: studioAbortController.signal });
+replayButton?.addEventListener('click', beginStudioExit, { signal: studioAbortController.signal });
+
+// Independent front DRL and rear taillight toggles stay available in both modes.
+let drlOn = true;
+let taillightsOn = true;
 drlToggle?.addEventListener('click', () => {
-  lightsOn = !lightsOn;
-  drlToggle.setAttribute('aria-pressed', String(lightsOn));
-  drlToggle.classList.toggle('is-off', !lightsOn);
-  if (drlStateLabel) drlStateLabel.textContent = lightsOn ? 'on' : 'off';
-  scene.setLightsEnabled(lightsOn);
+  drlOn = !drlOn;
+  drlToggle.setAttribute('aria-pressed', String(drlOn));
+  drlToggle.classList.toggle('is-off', !drlOn);
+  if (drlStateLabel) drlStateLabel.textContent = drlOn ? 'on' : 'off';
+  scene.setFrontLightsEnabled(drlOn);
+});
+tailToggle?.addEventListener('click', () => {
+  taillightsOn = !taillightsOn;
+  tailToggle.setAttribute('aria-pressed', String(taillightsOn));
+  tailToggle.classList.toggle('is-off', !taillightsOn);
+  if (tailStateLabel) tailStateLabel.textContent = taillightsOn ? 'on' : 'off';
+  scene.setRearLightsEnabled(taillightsOn);
 });
 
 // Compact square paint finish switcher
@@ -330,9 +612,13 @@ handleSceneProgress(initialProgress);
 
 window.addEventListener('beforeunload', () => {
   cancelScrollAnimation();
+  studioAbortController.abort();
+  clearEdgeWheel();
+  clearBottomDwell();
+  touchStartY = null;
+  touchStartedAtBottom = false;
+  touchBottomSince = null;
   if (readoutTimer !== null) window.clearTimeout(readoutTimer);
-  window.removeEventListener('wheel', cancelScrollAnimation);
-  window.removeEventListener('touchstart', cancelScrollAnimation);
   window.removeEventListener('keydown', onKeyDown);
   window.removeEventListener('scroll', onScroll);
   window.removeEventListener('resize', onResize);
@@ -342,6 +628,7 @@ window.addEventListener('beforeunload', () => {
   window.removeEventListener('pointercancel', endOrbitDrag);
   document.removeEventListener('pointerleave', resetPointer);
   window.removeEventListener('blur', resetPointer);
+  titleLockup.destroy();
   cursor.destroy();
   specCounters.dispose();
   preloader.destroy();

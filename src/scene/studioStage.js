@@ -185,7 +185,16 @@ export function createStudioLights(scene) {
     frontFill.lookAt(pointerX * 0.25, 0.55, 1.2);
   }
 
-  return { update };
+  function setMood(mood) {
+    hemi.intensity = mood.ambient;
+    keyStrip.intensity = mood.key;
+    warmFill.intensity = mood.warm;
+    frontFill.intensity = mood.front;
+    rearRim.intensity = mood.rearRim;
+    grazingRim.intensity = mood.grazingRim;
+  }
+
+  return { update, setMood };
 }
 
 /**
@@ -332,6 +341,8 @@ function createSoftAsphaltReflectorShader() {
       tDiffuse: { value: null },
       textureMatrix: { value: null },
       tNoise: { value: null },
+      reflectionRoughness: { value: 0.45 },
+      reflectionMix: { value: 1.0 },
     },
     vertexShader: /* glsl */ `
       uniform mat4 textureMatrix;
@@ -348,6 +359,8 @@ function createSoftAsphaltReflectorShader() {
     fragmentShader: /* glsl */ `
       uniform sampler2D tDiffuse;
       uniform sampler2D tNoise;
+      uniform float reflectionRoughness;
+      uniform float reflectionMix;
       varying vec4 vReflUv;
       varying vec3 vWorldPos;
 
@@ -364,7 +377,8 @@ function createSoftAsphaltReflectorShader() {
 
         // Soft 9-tap anisotropically blurred reflection sample (low-roughness satin floor)
         vec2 uv = vReflUv.xy / max(vReflUv.w, 0.0001) + jitter;
-        vec2 blur = vec2(0.0036, 0.0068) * (0.85 + grain * 0.55);
+        float roughnessScale = 0.65 + clamp(reflectionRoughness, 0.0, 1.0) * 0.78;
+        vec2 blur = vec2(0.0036, 0.0068) * roughnessScale * (0.85 + grain * 0.55);
 
         vec3 refl = texture2D(tDiffuse, clamp(uv, 0.003, 0.997)).rgb * 0.24;
         refl += texture2D(tDiffuse, clamp(uv + vec2( blur.x,  0.0), 0.003, 0.997)).rgb * 0.11;
@@ -387,7 +401,7 @@ function createSoftAsphaltReflectorShader() {
         // Faint, physically restrained Fresnel-weighted reflection that vanishes into the cove
         vec3 viewDir = normalize(cameraPosition - vWorldPos);
         float ndotv = clamp(viewDir.y, 0.0, 1.0);
-        float fresnel = mix(0.11, 0.28, pow(1.0 - ndotv, 2.2));
+        float fresnel = mix(0.11, 0.28, pow(1.0 - ndotv, 2.2)) * clamp(reflectionMix, 0.0, 1.25);
         float reflMask = smoothstep(8.2, 1.8, radius) * (0.78 + (1.0 - grain) * 0.34);
 
         vec3 linearColor = floorCol + refl * fresnel * reflMask;
@@ -528,6 +542,11 @@ export function createStage(scene, initialCompact = false) {
     rearPool.visible = rearPoolMat.opacity > 0.005;
   }
 
+  function setReflectionMood(roughness, reflectionMix) {
+    reflector.material.uniforms.reflectionRoughness.value = THREE.MathUtils.clamp(roughness, 0, 1);
+    reflector.material.uniforms.reflectionMix.value = THREE.MathUtils.clamp(reflectionMix, 0, 1.25);
+  }
+
   function dispose() {
     reflector.dispose();
     floorGeo.dispose();
@@ -545,5 +564,5 @@ export function createStage(scene, initialCompact = false) {
     coveMat.dispose();
   }
 
-  return { updateContactShadows, setLampPools, dispose };
+  return { updateContactShadows, setLampPools, setReflectionMood, dispose };
 }

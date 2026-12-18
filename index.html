@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Schibsted+Grotesk:wght@400;500;600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Schibsted+Grotesk:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
   </head>
@@ -18,7 +18,7 @@
     <div id="preloader" class="preloader" role="status" aria-live="polite" aria-label="Loading BMW M4 G82 studio">
       <div class="preloader-inner">
         <div class="preloader-brand">
-          <span class="brand-mark">M</span>
+          <span class="preloader-mark">M</span>
           <span>BMW M4 <small>/ G82</small></span>
         </div>
         <div class="tach" aria-hidden="true">
@@ -72,19 +72,8 @@
     <!-- Full-width hairline scroll completion bar pinned to the top viewport edge -->
     <div class="scroll-progress" aria-hidden="true"><i></i></div>
 
-    <!-- Quiet asymmetric header: brand top-left, chapter index top-right -->
+    <!-- Clean top bar: chapter index only -->
     <header class="masthead">
-      <a
-        href="#chapter-01"
-        class="brand"
-        data-cursor="link"
-        data-magnetic="6"
-        aria-label="BMW M4 G82 — return to chapter 01"
-      >
-        <span class="brand-mark">M</span>
-        <span class="brand-text">BMW M4 <small>/ G82</small></span>
-      </a>
-
       <nav class="chapter-nav" aria-label="Chapters">
         <button
           type="button"
@@ -139,6 +128,26 @@
         >05</button>
       </nav>
     </header>
+
+    <!-- Centered editorial lockup; only the text link receives pointer input -->
+    <div class="title-lockup">
+      <a
+        href="#chapter-01"
+        class="title-lockup__link"
+        data-cursor="link"
+        aria-label="BMW M4 G82 — return to chapter 01"
+      >
+        <span class="title-lockup__primary" aria-hidden="true">
+          <span class="title-lockup__glyphs">BMW M4</span>
+          <span class="title-lockup__sheen">BMW M4</span>
+        </span>
+        <span class="title-lockup__separator" aria-hidden="true">/</span>
+        <span class="title-lockup__code" aria-hidden="true">
+          <span class="title-lockup__glyphs">G82</span>
+          <span class="title-lockup__sheen">G82</span>
+        </span>
+      </a>
+    </div>
 
     <main id="top" aria-label="BMW M4 G82 story">
       <!-- Semantic scroll anchor targets -->
@@ -203,6 +212,20 @@
           <span class="drl-label">DRL</span>
           <span class="drl-state">on</span>
         </button>
+        <button
+          type="button"
+          id="toggle-taillights"
+          class="ctrl-drl ctrl-drl--tail"
+          data-cursor="link"
+          data-cursor-label="toggle"
+          data-magnetic="4"
+          aria-pressed="true"
+          title="Toggle taillights"
+        >
+          <span class="drl-pip" aria-hidden="true"></span>
+          <span class="drl-label">TAIL</span>
+          <span class="drl-state">on</span>
+        </button>
         <span class="ctrl-divider" aria-hidden="true"></span>
         <div class="finish-swatches" role="group" aria-label="Paint finish"></div>
         <span class="finish-readout" aria-live="polite"></span>
@@ -210,6 +233,43 @@
 
       <output id="progress" class="scroll-readout" for="top" aria-label="Scroll progress">00.0%</output>
     </div>
+
+    <!-- Studio controls are inert until the free-orbit handoff -->
+    <section
+      id="studio-dock"
+      class="studio-dock"
+      aria-label="Free orbit studio controls"
+      aria-hidden="true"
+      inert
+    >
+      <div class="studio-dock__group studio-dock__camera">
+        <span class="studio-dock__label">Camera</span>
+        <div class="studio-dock__options" role="group" aria-label="Camera presets">
+          <button type="button" class="studio-chip is-active" data-camera-preset="hero" aria-pressed="true" disabled>3/4 Hero</button>
+          <button type="button" class="studio-chip" data-camera-preset="front" aria-pressed="false" disabled>Front / DRL</button>
+          <button type="button" class="studio-chip" data-camera-preset="rear" aria-pressed="false" disabled>Rear / Quad</button>
+          <button type="button" class="studio-chip" data-camera-preset="low" aria-pressed="false" disabled>Low Profile</button>
+        </div>
+      </div>
+
+      <span class="studio-dock__divider" aria-hidden="true"></span>
+
+      <div class="studio-dock__group studio-dock__lighting">
+        <span class="studio-dock__label">Light</span>
+        <div class="studio-dock__options" role="group" aria-label="Lighting moods">
+          <button type="button" class="studio-chip is-active" data-lighting-mood="midnight" aria-pressed="true" disabled>Midnight</button>
+          <button type="button" class="studio-chip" data-lighting-mood="softbox" aria-pressed="false" disabled>Softbox</button>
+          <button type="button" class="studio-chip" data-lighting-mood="rim" aria-pressed="false" disabled>Rim Only</button>
+        </div>
+      </div>
+
+      <span class="studio-dock__divider studio-dock__action-divider" aria-hidden="true"></span>
+
+      <div class="studio-dock__actions" role="group" aria-label="Studio actions">
+        <button type="button" id="rev-s58" class="studio-action studio-action--rev" data-cursor="link" disabled>REV S58</button>
+        <button type="button" id="replay-film" class="studio-action" data-cursor="link" disabled>Replay 01–05</button>
+      </div>
+    </section>
 
     <!-- Damped dual-layer pointer reticle (fine-pointer devices only) -->
     <div id="cursor" class="cursor" data-mode="default" aria-hidden="true">
