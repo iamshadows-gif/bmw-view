@@ -195,54 +195,50 @@
       </article>
     </main>
 
-    <!-- Bottom-left utility cluster: compact rectangular DRL/paint dock + numeric scroll readout -->
-    <div class="hud-corner" aria-label="Studio controls and progress">
-      <div class="controls-dock" role="group" aria-label="Vehicle controls">
-        <button
-          type="button"
-          id="toggle-drl"
-          class="ctrl-drl"
-          data-cursor="link"
-          data-cursor-label="toggle"
-          data-magnetic="4"
-          aria-pressed="true"
-          title="Toggle headlights and DRL"
-        >
-          <span class="drl-pip" aria-hidden="true"></span>
-          <span class="drl-label">DRL</span>
-          <span class="drl-state">on</span>
-        </button>
-        <button
-          type="button"
-          id="toggle-taillights"
-          class="ctrl-drl ctrl-drl--tail"
-          data-cursor="link"
-          data-cursor-label="toggle"
-          data-magnetic="4"
-          aria-pressed="true"
-          title="Toggle taillights"
-        >
-          <span class="drl-pip" aria-hidden="true"></span>
-          <span class="drl-label">TAIL</span>
-          <span class="drl-state">on</span>
-        </button>
-        <span class="ctrl-divider" aria-hidden="true"></span>
-        <div class="finish-swatches" role="group" aria-label="Paint finish"></div>
-        <span class="finish-readout" aria-live="polite"></span>
+    <!-- One persistent hairline dock: vehicle utilities stay available in film mode. -->
+    <section id="studio-dock" class="studio-dock" aria-label="Vehicle and studio controls">
+      <div class="studio-dock__group studio-dock__lights">
+        <span class="studio-dock__label">Lights</span>
+        <div class="studio-dock__options studio-dock__utility" role="group" aria-label="Vehicle lights and paint">
+          <button
+            type="button"
+            id="toggle-drl"
+            class="ctrl-drl"
+            data-cursor="link"
+            data-cursor-label="toggle"
+            data-magnetic="4"
+            aria-pressed="true"
+            title="Toggle headlights and DRL"
+          >
+            <span class="drl-pip" aria-hidden="true"></span>
+            <span class="drl-label">DRL</span>
+            <span class="drl-state">on</span>
+          </button>
+          <button
+            type="button"
+            id="toggle-taillights"
+            class="ctrl-drl ctrl-drl--tail"
+            data-cursor="link"
+            data-cursor-label="toggle"
+            data-magnetic="4"
+            aria-pressed="true"
+            title="Toggle taillights"
+          >
+            <span class="drl-pip" aria-hidden="true"></span>
+            <span class="drl-label">TAIL</span>
+            <span class="drl-state">on</span>
+          </button>
+          <span class="ctrl-divider" aria-hidden="true"></span>
+          <div class="finish-swatches" role="group" aria-label="Paint finish"></div>
+          <span class="finish-readout" aria-live="polite"></span>
+        </div>
       </div>
 
-      <output id="progress" class="scroll-readout" for="top" aria-label="Scroll progress">00.0%</output>
-    </div>
+      <output id="progress" class="scroll-readout studio-dock__progress" for="top" aria-label="Scroll progress">00.0%</output>
 
-    <!-- Studio controls are inert until the free-orbit handoff -->
-    <section
-      id="studio-dock"
-      class="studio-dock"
-      aria-label="Free orbit studio controls"
-      aria-hidden="true"
-      inert
-    >
-      <div class="studio-dock__group studio-dock__camera">
+      <span class="studio-dock__divider studio-dock__lights-divider" aria-hidden="true"></span>
+
+      <div class="studio-dock__group studio-dock__camera" aria-hidden="true" inert>
         <span class="studio-dock__label">Camera</span>
         <div class="studio-dock__options" role="group" aria-label="Camera presets">
           <button type="button" class="studio-chip is-active" data-camera-preset="hero" aria-pressed="true" disabled>3/4 Hero</button>
@@ -254,7 +250,7 @@
 
       <span class="studio-dock__divider" aria-hidden="true"></span>
 
-      <div class="studio-dock__group studio-dock__lighting">
+      <div class="studio-dock__group studio-dock__lighting" aria-hidden="true" inert>
         <span class="studio-dock__label">Light</span>
         <div class="studio-dock__options" role="group" aria-label="Lighting moods">
           <button type="button" class="studio-chip is-active" data-lighting-mood="midnight" aria-pressed="true" disabled>Midnight</button>
@@ -265,9 +261,12 @@
 
       <span class="studio-dock__divider studio-dock__action-divider" aria-hidden="true"></span>
 
-      <div class="studio-dock__actions" role="group" aria-label="Studio actions">
-        <button type="button" id="rev-s58" class="studio-action studio-action--rev" data-cursor="link" disabled>REV S58</button>
-        <button type="button" id="replay-film" class="studio-action" data-cursor="link" disabled>Replay 01–05</button>
+      <div class="studio-dock__group studio-dock__actions" role="group" aria-label="Studio actions" aria-hidden="true" inert>
+        <span class="studio-dock__label">Actions</span>
+        <div class="studio-dock__action-options">
+          <button type="button" id="rev-s58" class="studio-action studio-action--rev" data-cursor="link" disabled>REV S58</button>
+          <button type="button" id="replay-film" class="studio-action" data-cursor="link" disabled>Replay 01–05</button>
+        </div>
       </div>
     </section>
 
